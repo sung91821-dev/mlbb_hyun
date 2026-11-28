@@ -1169,7 +1169,7 @@
 <script>
 const POOLS={
   EXP:[
-    // ── EXP Lane main picks (Patch 2.2.23 ranked lane data, updated Nov 28 2026) ──
+    // ── EXP Lane heroes (Patch 2.2.23 ranked lane data, mlbb.io · updated Nov 28 2026) ──
     {n:"Aldous",r:"Fighter"},{n:"Alice",r:"Mage"},{n:"Alpha",r:"Fighter"},
     {n:"Argus",r:"Fighter"},{n:"Arlott",r:"Fighter"},{n:"Aulus",r:"Fighter"},
     {n:"Badang",r:"Fighter"},{n:"Balmond",r:"Fighter"},{n:"Bane",r:"Fighter"},
@@ -1184,14 +1184,9 @@ const POOLS={
     {n:"Sora",r:"Fighter"},{n:"Sun",r:"Fighter"},{n:"Terizla",r:"Fighter"},
     {n:"Thamuz",r:"Fighter"},{n:"Uranus",r:"Tank"},{n:"X.Borg",r:"Fighter"},
     {n:"Yin",r:"Fighter"},{n:"Yu Zhong",r:"Fighter"},{n:"Zilong",r:"Fighter"},
-    // ── EXP Lane flex picks (off-meta but still played here) ──
-    {n:"Alucard",r:"Fighter"},{n:"Baxia",r:"Tank"},{n:"Belerick",r:"Tank"},
-    {n:"Fredrinn",r:"Fighter"},{n:"Hylos",r:"Tank"},{n:"Joy",r:"Assassin"},
-    {n:"Kalea",r:"Support"},{n:"Leomord",r:"Fighter"},{n:"Roger",r:"Fighter"},
-    {n:"Suyou",r:"Assassin"},
   ],
   MID:[
-    // ── Mid Lane main picks (Patch 2.2.23 ranked lane data, updated Nov 28 2026) ──
+    // ── Mid Lane heroes (Patch 2.2.23 ranked lane data, mlbb.io · updated Nov 28 2026) ──
     {n:"Aurora",r:"Mage"},{n:"Cecilion",r:"Mage"},{n:"Chang'e",r:"Mage"},
     {n:"Cyclops",r:"Mage"},{n:"Eudora",r:"Mage"},{n:"Faramis",r:"Support"},
     {n:"Gord",r:"Mage"},{n:"Gusion",r:"Assassin"},{n:"Harley",r:"Assassin"},
@@ -1202,11 +1197,9 @@ const POOLS={
     {n:"Valentina",r:"Mage"},{n:"Valir",r:"Mage"},{n:"Vexana",r:"Mage"},
     {n:"Xavier",r:"Mage"},{n:"Yve",r:"Mage"},{n:"Zetian",r:"Mage"},
     {n:"Zhask",r:"Mage"},{n:"Zhuxin",r:"Mage"},
-    // ── Mid Lane flex picks (off-meta but still played here) ──
-    {n:"Alice",r:"Mage"},{n:"Harith",r:"Mage"},{n:"Julian",r:"Fighter"},
   ],
   JUNGLE:[
-    // ── Jungle main picks (Patch 2.2.23 ranked lane data, updated Nov 28 2026) ──
+    // ── Jungle heroes (Patch 2.2.23 ranked lane data, mlbb.io · updated Nov 28 2026) ──
     {n:"Aamon",r:"Assassin"},{n:"Alice",r:"Mage"},{n:"Alpha",r:"Fighter"},
     {n:"Alucard",r:"Fighter"},{n:"Aulus",r:"Fighter"},{n:"Balmond",r:"Fighter"},
     {n:"Bane",r:"Fighter"},{n:"Baxia",r:"Tank"},{n:"Dyrroth",r:"Fighter"},
@@ -1220,15 +1213,9 @@ const POOLS={
     {n:"Roger",r:"Fighter"},{n:"Saber",r:"Assassin"},{n:"Sun",r:"Fighter"},
     {n:"Suyou",r:"Assassin"},{n:"Thamuz",r:"Fighter"},{n:"Yi Sun-shin",r:"Assassin"},
     {n:"Yin",r:"Fighter"},
-    // ── Jungle flex picks (off-meta but still played here) ──
-    {n:"Akai",r:"Tank"},{n:"Arlott",r:"Fighter"},{n:"Barats",r:"Fighter"},
-    {n:"Benedetta",r:"Assassin"},{n:"Esmeralda",r:"Fighter"},{n:"Granger",r:"Marksman"},
-    {n:"Harith",r:"Mage"},{n:"Masha",r:"Fighter"},{n:"Natan",r:"Marksman"},
-    {n:"Selena",r:"Assassin"},{n:"Silvanna",r:"Fighter"},{n:"Sora",r:"Fighter"},
-    {n:"Uranus",r:"Tank"},{n:"X.Borg",r:"Fighter"},
   ],
   GOLD:[
-    // ── Gold Lane main picks (Patch 2.2.23 ranked lane data, updated Nov 28 2026) ──
+    // ── Gold Lane heroes (Patch 2.2.23 ranked lane data, mlbb.io · updated Nov 28 2026) ──
     {n:"Beatrix",r:"Marksman"},{n:"Brody",r:"Marksman"},{n:"Bruno",r:"Marksman"},
     {n:"Claude",r:"Marksman"},{n:"Clint",r:"Marksman"},{n:"Granger",r:"Marksman"},
     {n:"Hanabi",r:"Marksman"},{n:"Harith",r:"Mage"},{n:"Irithel",r:"Marksman"},
@@ -1236,11 +1223,9 @@ const POOLS={
     {n:"Layla",r:"Marksman"},{n:"Lesley",r:"Marksman"},{n:"Melissa",r:"Marksman"},
     {n:"Miya",r:"Marksman"},{n:"Moskov",r:"Marksman"},{n:"Natan",r:"Marksman"},
     {n:"Obsidia",r:"Marksman"},{n:"Popol and Kupa",r:"Marksman"},{n:"Wanwan",r:"Marksman"},
-    // ── Gold Lane flex picks (off-meta but still played here) ──
-    {n:"Roger",r:"Fighter"},{n:"Yi Sun-shin",r:"Assassin"},
   ],
   ROAM:[
-    // ── Roam main picks (Patch 2.2.23 ranked lane data, updated Nov 28 2026) ──
+    // ── Roam heroes (Patch 2.2.23 ranked lane data, mlbb.io · updated Nov 28 2026) ──
     {n:"Akai",r:"Tank"},{n:"Angela",r:"Support"},{n:"Atlas",r:"Tank"},
     {n:"Badang",r:"Fighter"},{n:"Baxia",r:"Tank"},{n:"Belerick",r:"Tank"},
     {n:"Carmilla",r:"Tank"},{n:"Chip",r:"Tank"},{n:"Chou",r:"Fighter"},
@@ -1253,9 +1238,6 @@ const POOLS={
     {n:"Marcel",r:"Support"},{n:"Mathilda",r:"Support"},{n:"Minotaur",r:"Tank"},
     {n:"Natalia",r:"Assassin"},{n:"Rafaela",r:"Support"},{n:"Saber",r:"Assassin"},
     {n:"Tigreal",r:"Tank"},
-    // ── Roam flex picks (off-meta but still played here) ──
-    {n:"Edith",r:"Tank"},{n:"Kadita",r:"Mage"},{n:"Selena",r:"Assassin"},
-    {n:"Uranus",r:"Tank"},
   ],
 };
 
