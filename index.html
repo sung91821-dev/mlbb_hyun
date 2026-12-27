@@ -172,6 +172,9 @@
       .epos-btn { height: 22px; font-size: 9px; }
       .slot-grid { gap: 3px; margin-bottom: 0.4rem; }
       .slot { height: 32px; font-size: 8px; }
+      .side-row { gap: 3px; margin-bottom: 0.4rem; }
+      .side-btn { height: 26px; font-size: 10px; }
+      .rec-synergy { font-size: 8px; }
 
       /* Search */
       .search-wrap input { height: 28px; font-size: 11px; }
@@ -273,6 +276,7 @@
     }
     body.force-landscape .pos-btn { height: 26px; font-size: 10px; }
     body.force-landscape .slot { height: 32px; }
+    body.force-landscape .side-btn { height: 26px; font-size: 10px; }
     body.force-landscape .hero-grid { grid-template-columns: repeat(6,1fr); gap: 2px; max-height: 110px; overflow-y: auto; }
     body.force-landscape .hero-btn { padding: 3px 1px; font-size: 8px; }
     body.force-landscape .calc-btn { height: 28px; font-size: 11px; }
@@ -493,6 +497,36 @@
       cursor: pointer;
       line-height: 1;
     }
+
+    .slot-grid.ally { grid-template-columns: repeat(4, 1fr); }
+    .slot-grid.ally .slot.filled {
+      border-color: rgba(111,195,223,0.45);
+      background: rgba(111,195,223,0.08);
+    }
+
+    /* Enemy / Ally side toggle */
+    .side-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      margin-bottom: 0.8rem;
+    }
+    .side-btn {
+      height: 34px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: rgba(200,204,216,0.4);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .side-btn.enemy.active { background: rgba(226,118,137,0.15); border-color: rgb(226,118,137); color: rgb(226,118,137); }
+    .side-btn.ally.active  { background: rgba(111,195,223,0.15); border-color: var(--color-accent1); color: var(--color-accent1); }
+    .rec-synergy { font-size: 10px; color: rgba(111,195,223,0.9); margin-top: 2px; }
+    .rec-synergy.neg { color: rgba(226,118,137,0.75); }
 
     /* Search */
     input[type=text], input[type=search] {
@@ -1091,7 +1125,7 @@
     <section id="banbuck" class="main">
       <header class="major">
         <h2>Counter Pick Calculator</h2>
-        <p>Select your role and enter the enemy team's picks</p>
+        <p>Select your role and enter the enemy and ally picks</p>
       </header>
 
       <div class="app-wrap">
@@ -1110,7 +1144,14 @@
             </div>
             <div class="section-label">Enemy Picks</div>
             <div class="slot-grid" id="enemy-slots"></div>
-            <div class="section-label" style="margin-top:0.4rem">Filter by Enemy Role</div>
+            <div class="section-label">Ally Picks</div>
+            <div class="slot-grid ally" id="ally-slots"></div>
+            <div class="section-label">Add Heroes To</div>
+            <div class="side-row">
+              <button class="side-btn enemy active" id="side-enemy" onclick="setPickSide('enemy')">Enemy</button>
+              <button class="side-btn ally"         id="side-ally"  onclick="setPickSide('ally')">Ally</button>
+            </div>
+            <div class="section-label" style="margin-top:0.4rem">Filter by Role</div>
             <div class="epos-row">
               <button class="epos-btn active" id="epos-ALL"    onclick="setEnemyPos('ALL')">All</button>
               <button class="epos-btn"        id="epos-EXP"    onclick="setEnemyPos('EXP')">EXP</button>
@@ -1129,7 +1170,7 @@
           </div>
           <!-- RIGHT: results -->
           <div class="ls-right">
-            <div id="rec-area"><div class="empty-msg">Select your role and enter enemy picks.</div></div>
+            <div id="rec-area"><div class="empty-msg">Select your role and enter enemy or ally picks.</div></div>
             <div id="combo-area"></div>
           </div>
         </div>
@@ -1805,6 +1846,79 @@ const HEROES = {
 
 
 // ═══════════════════════════════════════════════
+//  ALLY SYNERGY — how much better or worse two heroes do on the same team
+//  Source: mlcounters.app/hero "Best / Worst Teammates" (Moonton ranked data), Dec 2026
+//  Values are win-rate points. Each pair is listed once; synergyOf() reads it both ways.
+// ═══════════════════════════════════════════════
+const SYNERGY = {
+  "Aamon":{"Barats":2.3,"Akai":2.0,"Cici":2.0,"Beatrix":1.9,"Diggie":1.9,"Freya":1.8,"Natalia":-7.2,"Hanzo":-8.3,"Roger":-9.5,"Harley":-10.5,"Saber":-11.2},
+  "Akai":{"Angela":5.2,"Estes":4.5,"Rafaela":4.1,"Floryn":3.8,"Helcurt":3.6,"Aldous":3.4,"Cecilion":2.1,"Gusion":1.6,"Atlas":-3.0,"Tigreal":-3.8,"Luo Yi":-5.2,"Fredrinn":-6.0,"Baxia":-6.5,"Chip":-6.7,"Lolita":-7.3},
+  "Aldous":{"Alice":4.0,"Cici":4.0,"Luo Yi":3.6,"Benedetta":3.3,"Gloo":3.0,"Alpha":1.4,"Guinevere":-2.5,"Sora":-5.8,"Yu Zhong":-6.2,"Edith":-6.7,"Barats":-7.3,"Uranus":-7.8},
+  "Alice":{"Dyrroth":3.5,"Argus":3.1,"Zilong":2.9,"Jawhead":2.8,"Arlott":2.2,"Hanzo":-3.6,"Bane":-3.7,"Chip":-4.7,"Fredrinn":-5.0,"Baxia":-5.5},
+  "Alpha":{"Arlott":2.1,"Yu Zhong":1.7,"Claude":1.7,"Sora":1.5,"Lolita":1.4,"Marcel":1.3,"Yve":-2.8,"Hayabusa":-2.8,"Valentina":-3.1,"Yi Sun-shin":-3.2,"Roger":-3.6},
+  "Alucard":{"Lolita":4.8,"Pharsa":3.9,"Faramis":3.7,"Chang'e":2.7,"Ruby":2.2,"Cici":-3.4,"Angela":-4.2,"Nolan":-6.8,"Harley":-7.6,"Natalia":-7.6,"Saber":-11.2,"Hanzo":-13.1},
+  "Angela":{"Johnson":7.2,"Atlas":7.1,"Kaja":6.5,"Tigreal":6.2,"Carmilla":5.0,"Gatotkaca":4.9,"Belerick":3.8,"Fredrinn":3.8,"Barats":3.0,"Cyclops":-2.4,"Bane":-3.0,"Nolan":-3.3,"Estes":-6.4,"Floryn":-6.7,"Rafaela":-7.6},
+  "Argus":{"X.Borg":3.5,"Chip":3.5,"Gloo":3.2,"Cici":2.9,"Yu Zhong":2.9,"Barats":-1.5,"Estes":-1.9,"Valentina":-2.1,"Floryn":-2.1,"Irithel":-2.7},
+  "Arlott":{"Harith":2.2,"Fredrinn":2.2,"Sun":2.0,"Chip":2.0,"Chou":-2.3,"Freya":-3.7,"Uranus":-4.1,"Edith":-4.3,"Benedetta":-4.6,"Esmeralda":-5.9,"Phoveus":-6.1},
+  "Atlas":{"Chip":10.6,"Floryn":8.8,"Estes":8.0,"Marcel":7.8,"Diggie":5.9,"Badang":-2.7,"Gloo":-2.9,"Fredrinn":-3.0,"Baxia":-3.3,"Khufra":-4.3,"Ixia":-4.9},
+  "Aulus":{"Pharsa":3.0,"Benedetta":2.2,"Kalea":1.9,"Lesley":1.6,"Sora":1.6,"Faramis":1.5,"Cyclops":-2.0,"Fredrinn":-6.0,"Hirara":-7.8,"Harley":-8.2,"Baxia":-8.9,"Hanzo":-9.2,"Saber":-9.8},
+  "Aurora":{"Belerick":-1.7,"Dori":-6.5},
+  "Badang":{"Natalia":2.7,"Helcurt":2.2,"Dyrroth":1.9,"Hanzo":1.8,"Silvanna":1.7,"Fredrinn":-2.7,"Tigreal":-2.8,"Baxia":-2.8,"Johnson":-3.3},
+  "Balmond":{"Minsitthar":3.3,"Faramis":3.0,"Chang'e":2.8,"Benedetta":2.5,"Cyclops":2.4,"Chou":2.1,"Chip":-3.6,"Luo Yi":-4.4,"Lolita":-4.7,"Odette":-4.7,"Baxia":-7.3},
+  "Bane":{"Uranus":4.4,"Benedetta":4.1,"Cici":3.4,"Harith":3.4,"Hilda":3.0,"Esmeralda":2.2,"Leomord":-3.0,"Ling":-3.1,"Lancelot":-3.3,"Fredrinn":-4.2},
+  "Barats":{"Diggie":2.5,"Estes":2.4,"Floryn":1.7,"Natalia":1.6,"Chou":-2.1,"Yve":-2.9,"Baxia":-3.4,"Uranus":-4.0,"Yu Zhong":-4.4,"Edith":-5.8},
+  "Baxia":{"Granger":8.4,"Ixia":7.9,"Diggie":5.3,"Floryn":4.8,"Vale":3.4,"Dyrroth":2.6,"Franco":2.4,"Guinevere":2.3,"Carmilla":-2.0,"Tigreal":-4.1,"Gatotkaca":-4.3,"Belerick":-7.3,"Hayabusa":-9.1,"Fredrinn":-9.5,"Lolita":-9.9,"Popol and Kupa":-9.9},
+  "Beatrix":{"Clint":3.0,"Diggie":2.3,"Roger":2.1,"Harith":2.0,"Popol and Kupa":1.9,"Karina":1.8,"Gusion":1.4,"Brody":-8.3,"Lesley":-10.5,"Layla":-10.9,"Miya":-11.1,"Hanabi":-11.4,"Melissa":-14.7},
+  "Belerick":{"Floryn":3.3,"Natalia":3.2,"Helcurt":2.8,"Kalea":2.1,"Granger":-2.0,"Fredrinn":-3.0,"Ixia":-3.3},
+  "Benedetta":{"Yve":4.4,"Thamuz":2.3,"Harith":1.9,"Floryn":1.9,"Sora":-3.8,"Ruby":-4.3,"Phoveus":-4.5},
+  "Brody":{"Harith":6.5,"Clint":5.6,"Melissa":5.6,"Popol and Kupa":3.4,"Granger":3.0,"Hanabi":-5.8,"Lesley":-5.9,"Wanwan":-8.8,"Layla":-10.2},
+  "Bruno":{"Harith":6.9,"Gatotkaca":2.5,"Fanny":1.9,"Popol and Kupa":1.5,"Sora":1.2,"Cyclops":-1.9,"Irithel":-6.5,"Wanwan":-7.1,"Layla":-7.4,"Melissa":-7.8,"Obsidia":-7.8},
+  "Carmilla":{"Floryn":7.0,"Estes":5.5,"Diggie":5.1,"Rafaela":5.1,"Gatotkaca":2.5,"Cecilion":1.9,"Granger":-1.5,"Uranus":-1.6,"Fredrinn":-1.9,"Ixia":-3.1},
+  "Cecilion":{"Zhuxin":4.6,"Cyclops":2.4,"Valentina":2.2,"Novaria":-4.2,"Vexana":-4.9,"Xavier":-5.3,"Faramis":-5.4,"Zhask":-9.6},
+  "Chang'e":{"Franco":1.6},
+  "Chip":{"Johnson":9.6,"Floryn":7.2,"Lolita":6.5,"Harith":6.2,"Tigreal":6.0,"Faramis":5.0,"Cici":2.7,"Edith":2.7,"Freya":1.6,"Chou":-1.9,"Gatotkaca":-4.9,"Estes":-6.8,"Gloo":-7.5,"Hylos":-9.0,"Kaja":-10.6,"Grock":-13.5},
+  "Chou":{"Luo Yi":2.5,"Masha":2.5,"Khaleed":1.9,"Vale":1.8,"Uranus":-1.9,"Esmeralda":-2.0},
+  "Cici":{"Gatotkaca":3.4,"Sun":3.4,"Gloo":2.9,"Sora":-2.1,"Lolita":-3.1,"Dyrroth":-4.3,"Esmeralda":-5.0},
+  "Claude":{"Irithel":6.7,"Harith":4.2,"Popol and Kupa":2.7,"Martis":1.9,"Granger":-5.2,"Clint":-10.1,"Ixia":-11.8,"Hanabi":-15.0,"Layla":-17.9,"Melissa":-18.1},
+  "Clint":{"Harith":4.6,"Popol and Kupa":4.6,"Yve":2.0,"Irithel":-6.0,"Lesley":-6.9,"Miya":-10.8,"Hanabi":-13.5},
+  "Cyclops":{"Vexana":6.2,"Lylia":5.4,"Nana":5.3,"Luo Yi":5.2,"Pharsa":5.0,"Eudora":1.6,"Leomord":-2.0,"Yve":-7.8},
+  "Diggie":{"Saber":6.8,"Kalea":5.1,"Fredrinn":3.8,"Dyrroth":1.7,"Floryn":-8.3,"Khufra":-8.3,"Grock":-11.0,"Estes":-12.3,"Marcel":-13.5,"Franco":-15.2},
+  "Dori":{"Zhuxin":4.6,"Valentina":3.9,"Estes":2.0,"Lunox":1.9,"Rafaela":1.9,"Faramis":-4.0,"Pharsa":-4.4,"Yve":-5.1,"Vale":-5.6},
+  "Dyrroth":{"Sun":4.6,"Silvanna":-3.0,"Esmeralda":-3.5,"Gatotkaca":-3.8,"Freya":-4.3},
+  "Edith":{"Fanny":3.3,"Natalia":3.1,"Yin":2.7,"Sun":2.7,"Helcurt":2.5,"Sora":-5.0,"Freya":-5.0,"Phoveus":-6.0,"Uranus":-9.3},
+  "Esmeralda":{"Helcurt":2.5,"Yve":2.3,"Franco":1.8,"Nolan":1.8,"Freya":-5.0,"Lapu-Lapu":-7.2,"Phoveus":-8.4,"Terizla":-8.6,"Sora":-9.1,"Uranus":-9.9},
+  "Estes":{"Tigreal":6.5,"Khufra":5.0,"Kalea":3.6,"Saber":3.0,"Gatotkaca":3.0,"Rafaela":-10.7,"Floryn":-12.5,"Marcel":-16.6},
+  "Eudora":{"Valentina":3.4,"Floryn":1.6,"Selena":1.6,"Natan":1.4,"Gord":-2.8,"Kadita":-2.8,"Xavier":-3.0,"Pharsa":-4.0,"Yve":-6.2},
+  "Fanny":{"Melissa":4.2,"Joy":3.4,"Zhuxin":3.2,"Lunox":3.2,"Harley":-7.4,"Ling":-10.7,"Hayabusa":-10.9,"Saber":-14.5,"Hanzo":-18.0},
+  "Faramis":{"Khaleed":6.1,"Harley":4.0,"Gloo":-2.9,"Gord":-5.6,"Kagura":-6.8,"Vale":-7.0,"Zetian":-7.1,"Luo Yi":-13.0},
+  "Floryn":{"Tigreal":11.1,"Hylos":8.1,"Granger":3.6,"Gatotkaca":2.1,"Gusion":-1.6,"Rafaela":-7.2,"Franco":-8.8,"Lolita":-12.8},
+  "Franco":{"Sun":1.8,"Silvanna":1.8,"Hanabi":1.7,"Marcel":-9.6,"Johnson":-12.8,"Grock":-14.9},
+  "Fredrinn":{"Joy":4.0,"Minsitthar":2.0,"Ling":-5.3,"Nolan":-5.8,"Hayabusa":-6.0,"Hanzo":-8.2},
+  "Freya":{"Granger":2.0,"Harith":1.7,"Ixia":1.7,"Terizla":-4.7,"Uranus":-5.9},
+  "Gatotkaca":{"Rafaela":2.6,"Joy":-2.3,"Khaleed":-2.4,"Lolita":-2.8},
+  "Gloo":{"Natalia":4.1,"Roger":2.9,"Minotaur":-2.7,"Lolita":-4.1},
+  "Granger":{"Wanwan":5.0,"Roger":3.5,"Popol and Kupa":2.9,"Harith":2.1,"Hanabi":-3.9,"Ixia":-4.0,"Layla":-4.2,"Irithel":-5.4},
+  "Grock":{"Gusion":1.3,"Tigreal":-5.7},
+  "Guinevere":{"Phoveus":5.0,"Terizla":3.5,"Zhuxin":3.2,"Lolita":2.4,"Ruby":-1.2,"Silvanna":-1.3,"Valentina":-1.4,"Minsitthar":-1.8},
+  "Gusion":{"Johnson":2.8,"Yin":1.5,"Selena":-1.6,"Valentina":-1.7,"Saber":-2.1,"Natalia":-2.3},
+  "Ixia":{"Tigreal":-4.1},
+  "Marcel":{"Tigreal":-4.7},
+  "Rafaela":{"Tigreal":4.2},
+};
+
+// Synergy numbers run 2-3x larger than counter numbers, so they count at half weight.
+const SYNERGY_WEIGHT = 0.5;
+
+function synergyOf(a, b){
+  const pp = (SYNERGY[a]||{})[b] ?? (SYNERGY[b]||{})[a];
+  if(pp === undefined) return 0;
+  // Heroes from the same lane score badly together mostly because they fight over
+  // that lane. The two players here are in different lanes, so ignore that penalty.
+  if(pp < 0 && Object.values(POOLS).some(l => l.some(h=>h.n===a) && l.some(h=>h.n===b))) return 0;
+  return pp;
+}
+
+// ═══════════════════════════════════════════════
 //  TRAIT DEFS — per-hero attributes (matchup axes)
 //  cat: school / range / survive / damage / cc
 // ═══════════════════════════════════════════════
@@ -1936,7 +2050,8 @@ const notes         = Object.fromEntries(Object.entries(HEROES).map(([n,d])=>[n,
 const traitsOf      = Object.fromEntries(Object.entries(HEROES).map(([n,d])=>[n, d.traits||[]]));
 const enemyWeights  = Object.fromEntries(Object.keys(HEROES).map(n=>[n, 1]));
 const ALL_ENEMY_NAMES = Object.keys(HEROES);
-let myPos="EXP", enemyPos="ALL", enemyPicks=[];
+let myPos="EXP", enemyPos="ALL", enemyPicks=[], allyPicks=[], pickSide="enemy";
+const SIDE_MAX = { enemy:5, ally:4 };  // you are the fifth ally
 
 // ═══════════════════════════════════════════════
 function showPanel(p){
@@ -1987,8 +2102,8 @@ function setPos(p){
 
 // Recalculate automatically whenever picks or role change
 function autoCalc(){
-  if(enemyPicks.length===0){
-    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy picks.</div>`;
+  if(!enemyPicks.length && !allyPicks.length){
+    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy or ally picks.</div>`;
     document.getElementById("combo-area").innerHTML="";
     return;
   }
@@ -2001,26 +2116,42 @@ function setEnemyPos(p){
   });
   filterEnemyHeroes();
 }
+// Choose which team the hero grid adds to
+function setPickSide(side){
+  pickSide=side;
+  ["enemy","ally"].forEach(k=>{
+    document.getElementById("side-"+k).classList.toggle("active",k===side);
+  });
+}
 function renderSlots(){
-  const el=document.getElementById("enemy-slots");
+  renderSideSlots("enemy", enemyPicks);
+  renderSideSlots("ally", allyPicks);
+}
+function renderSideSlots(side, picks){
+  const el=document.getElementById(side+"-slots");
   el.innerHTML="";
-  for(let i=0;i<5;i++){
-    const h=enemyPicks[i];
+  for(let i=0;i<SIDE_MAX[side];i++){
+    const h=picks[i];
     const slot=document.createElement("div");
     slot.className="slot"+(h?" filled":"");
     if(h){
-      const w=enemyWeights[h]??1;
-      slot.innerHTML=`<span class="sname">${h}</span><span class="remove" onclick="removeEnemy(${i})">×</span>`;
+      slot.innerHTML=`<span class="sname">${h}</span><span class="remove" onclick="removePick('${side}',${i})">×</span>`;
     } else {
       slot.innerHTML=`<span>+</span>`;
+      slot.onclick=()=>setPickSide(side);
     }
     el.appendChild(slot);
   }
 }
-function removeEnemy(idx){ enemyPicks.splice(idx,1); renderSlots(); filterEnemyHeroes(); autoCalc(); }
-function addEnemy(name){
-  if(enemyPicks.length<5 && !enemyPicks.includes(name)){
-    enemyPicks.push(name);
+function removePick(side, idx){
+  (side==="ally" ? allyPicks : enemyPicks).splice(idx,1);
+  renderSlots(); filterEnemyHeroes(); autoCalc();
+}
+function isPicked(name){ return enemyPicks.includes(name) || allyPicks.includes(name); }
+function addPick(name){
+  const picks = pickSide==="ally" ? allyPicks : enemyPicks;
+  if(picks.length<SIDE_MAX[pickSide] && !isPicked(name)){
+    picks.push(name);
     renderSlots();
     filterEnemyHeroes();
     autoCalc();
@@ -2038,9 +2169,9 @@ function filterEnemyHeroes(){
     : [...new Set((POOLS[enemyPos]||[]).map(h=>h.n))].filter(n=>n in COUNTERS);
 
   // Sort: matches first, then rest
-  const matched = posNames.filter(n=>!enemyPicks.includes(n) && q && n.toLowerCase().includes(q));
-  const others  = posNames.filter(n=>!enemyPicks.includes(n) && !matched.includes(n));
-  const list = q ? [...matched, ...others] : posNames.filter(n=>!enemyPicks.includes(n));
+  const matched = posNames.filter(n=>!isPicked(n) && q && n.toLowerCase().includes(q));
+  const others  = posNames.filter(n=>!isPicked(n) && !matched.includes(n));
+  const list = q ? [...matched, ...others] : posNames.filter(n=>!isPicked(n));
 
   list.forEach(n=>{
     const btn=document.createElement("button");
@@ -2055,7 +2186,7 @@ function filterEnemyHeroes(){
     } else {
       btn.textContent=n;
     }
-    btn.onclick=()=>{ addEnemy(n); document.getElementById("search").blur(); };
+    btn.onclick=()=>{ addPick(n); document.getElementById("search").blur(); };
     grid.appendChild(btn);
   });
 }
@@ -2066,6 +2197,8 @@ function clearSearch(){
 }
 function resetAll(){
   enemyPicks=[];
+  allyPicks=[];
+  setPickSide("enemy");
   enemyPos="ALL";
   myPos="EXP";
   document.getElementById("search").value=""; const sc=document.getElementById("search-clear"); if(sc) sc.style.display="none";
@@ -2077,12 +2210,12 @@ function resetAll(){
   });
   renderSlots();
   filterEnemyHeroes();
-  document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy picks.</div>`;
+  document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy or ally picks.</div>`;
   document.getElementById("combo-area").innerHTML="";
 }
 function calcRec(){
-  if(enemyPicks.length===0){
-    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Please select enemy picks first.</div>`;
+  if(!enemyPicks.length && !allyPicks.length){
+    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Please select enemy or ally picks first.</div>`;
     document.getElementById("combo-area").innerHTML="";
     return;
   }
@@ -2091,7 +2224,7 @@ function calcRec(){
   const results=[];
   const enemyTraitCount = countEnemyTraits(enemyPicks);
   pool.forEach(h=>{
-    if(enemyPicks.includes(h.n)) return;
+    if(isPicked(h.n)) return;
 
     // (+) this hero counters an enemy pick — measured pp in the ENEMY's counter list
     let counterScore=0; const countered=[];
@@ -2119,9 +2252,19 @@ function calcRec(){
 
     // Trait-based automatic matchup score
     const tr = calcTraitScore(h.n, enemyTraitCount);
-    const score = Math.round((counterScore + reverseScore + tr.pts)*10)/10;
 
-    results.push({name:h.n, role:h.r, score, counterScore, reverseScore, traitPts:tr.pts,
+    // Ally synergy: measured pp with each teammate already picked
+    let synergyScore=0; const goodAllies=[], badAllies=[];
+    allyPicks.forEach(ally=>{
+      const pts = Math.round(synergyOf(h.n, ally)*SYNERGY_WEIGHT*10)/10;
+      if(!pts) return;
+      synergyScore += pts;
+      (pts>0 ? goodAllies : badAllies).push(`${ally}(${pts>0?"+":""}${pts})`);
+    });
+    synergyScore = Math.round(synergyScore*10)/10;
+    const score = Math.round((counterScore + reverseScore + tr.pts + synergyScore)*10)/10;
+
+    results.push({name:h.n, role:h.r, score, synergyScore, goodAllies, badAllies, counterScore, reverseScore, traitPts:tr.pts,
                   traitReasons:tr.reasons, countered, vulnerableTo, isCountered});
   });
   // Sort: higher score first. The reverse-counter penalty is already inside `score`,
@@ -2145,7 +2288,7 @@ function calcRec(){
     return;
   }
   const noPositiveHtml = noPositive
-    ? `<div class="no-positive-msg">No clear counter available — showing the best of the rest for reference</div>`
+    ? `<div class="no-positive-msg">No clear ${enemyPicks.length?"counter":"synergy"} available — showing the best of the rest for reference</div>`
     : "";
 
   const compChips = enemyCompSummary(enemyTraitCount);
@@ -2160,17 +2303,23 @@ function calcRec(){
   ${compHtml}
   ${noPositiveHtml}
   <div class="rec-list">${
-    shown.map(({name,role,score,counterScore,reverseScore,traitPts,traitReasons,countered,vulnerableTo,isCountered},i)=>{
+    shown.map(({name,role,score,synergyScore,goodAllies,badAllies,counterScore,reverseScore,traitPts,traitReasons,countered,vulnerableTo,isCountered},i)=>{
       const isTop=i<3&&score>0&&!isCountered;
       const ct=countered.length?`Counters: ${countered.join(", ")}`:`No counters`;
       const vulHtml = vulnerableTo.length
         ? `<div class="rec-counters" style="color:rgba(226,118,137,0.75)">⚠ Countered by: ${vulnerableTo.join(", ")}</div>`
         : "";
+      const synHtml = (goodAllies.length
+          ? `<div class="rec-synergy">🤝 Good with: ${goodAllies.join(", ")}</div>` : "")
+        + (badAllies.length
+          ? `<div class="rec-synergy neg">Weak with: ${badAllies.join(", ")}</div>` : "");
       const parts = [`Counter ${counterScore>0?"+"+counterScore:counterScore}`];
       if(reverseScore !== 0)
         parts.push(`Reverse <span style="color:rgba(226,118,137,0.9)">${reverseScore}</span>`);
       if(traitPts !== 0)
         parts.push(`Traits <span style="color:${traitPts>0?"rgba(142,192,124,0.95)":"rgba(226,118,137,0.9)"}">${traitPts>0?"+"+traitPts:traitPts}</span>`);
+      if(synergyScore !== 0)
+        parts.push(`Synergy <span style="color:${synergyScore>0?"rgba(111,195,223,0.95)":"rgba(226,118,137,0.9)"}">${synergyScore>0?"+"+synergyScore:synergyScore}</span>`);
       const breakdown = parts.length > 1
         ? `<div class="rec-breakdown">${parts.join(" · ")}</div>` : "";
       const reasonHtml = traitReasons.length
@@ -2192,6 +2341,7 @@ function calcRec(){
             <span class="rec-role">${role}</span>
           </div>
           <div class="rec-counters">${ct}</div>
+          ${synHtml}
           ${breakdown}
           ${reasonHtml}
           ${vulHtml}
