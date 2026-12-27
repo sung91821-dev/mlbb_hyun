@@ -172,6 +172,9 @@
       .epos-btn { height: 22px; font-size: 9px; }
       .slot-grid { gap: 3px; margin-bottom: 0.4rem; }
       .slot { height: 32px; font-size: 8px; }
+      .side-row { gap: 3px; margin-bottom: 0.4rem; }
+      .side-btn { height: 26px; font-size: 10px; }
+      .rec-synergy { font-size: 8px; }
 
       /* Search */
       .search-wrap input { height: 28px; font-size: 11px; }
@@ -273,6 +276,7 @@
     }
     body.force-landscape .pos-btn { height: 26px; font-size: 10px; }
     body.force-landscape .slot { height: 32px; }
+    body.force-landscape .side-btn { height: 26px; font-size: 10px; }
     body.force-landscape .hero-grid { grid-template-columns: repeat(6,1fr); gap: 2px; max-height: 110px; overflow-y: auto; }
     body.force-landscape .hero-btn { padding: 3px 1px; font-size: 8px; }
     body.force-landscape .calc-btn { height: 28px; font-size: 11px; }
@@ -493,6 +497,36 @@
       cursor: pointer;
       line-height: 1;
     }
+
+    .slot-grid.ally { grid-template-columns: repeat(4, 1fr); }
+    .slot-grid.ally .slot.filled {
+      border-color: rgba(111,195,223,0.45);
+      background: rgba(111,195,223,0.08);
+    }
+
+    /* Enemy / Ally side toggle */
+    .side-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      margin-bottom: 0.8rem;
+    }
+    .side-btn {
+      height: 34px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: rgba(200,204,216,0.4);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .side-btn.enemy.active { background: rgba(226,118,137,0.15); border-color: rgb(226,118,137); color: rgb(226,118,137); }
+    .side-btn.ally.active  { background: rgba(111,195,223,0.15); border-color: var(--color-accent1); color: var(--color-accent1); }
+    .rec-synergy { font-size: 10px; color: rgba(111,195,223,0.9); margin-top: 2px; }
+    .rec-synergy.neg { color: rgba(226,118,137,0.75); }
 
     /* Search */
     input[type=text], input[type=search] {
@@ -1091,7 +1125,7 @@
     <section id="banbuck" class="main">
       <header class="major">
         <h2>Counter Pick Calculator</h2>
-        <p>Select your role and enter the enemy team's picks</p>
+        <p>Select your role and enter the enemy and ally picks</p>
       </header>
 
       <div class="app-wrap">
@@ -1110,7 +1144,14 @@
             </div>
             <div class="section-label">Enemy Picks</div>
             <div class="slot-grid" id="enemy-slots"></div>
-            <div class="section-label" style="margin-top:0.4rem">Filter by Enemy Role</div>
+            <div class="section-label">Ally Picks</div>
+            <div class="slot-grid ally" id="ally-slots"></div>
+            <div class="section-label">Add Heroes To</div>
+            <div class="side-row">
+              <button class="side-btn enemy active" id="side-enemy" onclick="setPickSide('enemy')">Enemy</button>
+              <button class="side-btn ally"         id="side-ally"  onclick="setPickSide('ally')">Ally</button>
+            </div>
+            <div class="section-label" style="margin-top:0.4rem">Filter by Role</div>
             <div class="epos-row">
               <button class="epos-btn active" id="epos-ALL"    onclick="setEnemyPos('ALL')">All</button>
               <button class="epos-btn"        id="epos-EXP"    onclick="setEnemyPos('EXP')">EXP</button>
@@ -1129,7 +1170,7 @@
           </div>
           <!-- RIGHT: results -->
           <div class="ls-right">
-            <div id="rec-area"><div class="empty-msg">Select your role and enter enemy picks.</div></div>
+            <div id="rec-area"><div class="empty-msg">Select your role and enter enemy or ally picks.</div></div>
             <div id="combo-area"></div>
           </div>
         </div>
@@ -1805,6 +1846,154 @@ const HEROES = {
 
 
 // ═══════════════════════════════════════════════
+//  ALLY SYNERGY — how much better or worse two heroes do on the same team
+//  Source: mlcounters.app/hero "Best / Worst Teammates" (Moonton ranked data), Dec 27 2026
+//  Values are win-rate points. Each pair is listed once; synergyOf() reads it both ways.
+// ═══════════════════════════════════════════════
+const SYNERGY = {
+  "Aamon":{"Akai":1.8,"Baxia":1.7,"Grock":1.6,"Beatrix":1.6,"Zetian":1.6,"Freya":1.5,"Silvanna":-2.0,"Helcurt":-2.4,"Joy":-2.5,"Julian":-4.6,"Bane":-6.9,"Roger":-7.3,"Natalia":-7.8,"Hanzo":-8.9,"Harley":-9.2,"Saber":-10.7},
+  "Akai":{"Angela":5.6,"Natalia":5.2,"Estes":4.7,"Helcurt":4.6,"Rafaela":3.8,"Zilong":2.4,"Miya":2.1,"Claude":1.7,"Ling":1.6,"Phoveus":1.3,"Atlas":-2.9,"Tigreal":-3.9,"Leomord":-4.0,"Baxia":-4.6,"Lolita":-4.8,"Fredrinn":-5.1},
+  "Aldous":{"Luo Yi":3.7,"Alice":3.7,"Cici":3.0,"X.Borg":2.5,"Gloo":2.5,"Argus":2.4,"Vexana":2.0,"Lapu-Lapu":-3.2,"Arlott":-3.7,"Terizla":-4.7,"Zilong":-6.0,"Barats":-6.8,"Edith":-6.8,"Uranus":-7.0,"Yu Zhong":-7.4},
+  "Alice":{"Dyrroth":3.0,"Argus":2.9,"Zilong":2.8,"Gatotkaca":2.7,"Benedetta":2.5,"Masha":2.5,"Minsitthar":2.2,"Arlott":1.9,"Chou":1.7,"Guinevere":1.5,"Paquito":1.3,"Joy":-3.1,"Leomord":-3.3,"Hanzo":-4.0,"Chip":-4.3,"Fredrinn":-5.2,"Baxia":-5.3},
+  "Alpha":{"Yu Zhong":2.4,"Cici":2.3,"Arlott":2.2,"Khaleed":2.1,"Wanwan":2.1,"Silvanna":2.1,"Karrie":1.9,"Sora":1.5,"Gusion":-1.8,"Lukas":-1.9,"Kalea":-2.3,"Yin":-2.3,"Yve":-3.1,"Alucard":-3.1,"Aulus":-4.1,"Bane":-4.2,"Saber":-6.1},
+  "Alucard":{"Lolita":5.0,"Faramis":3.6,"Chip":2.2,"Pharsa":2.2,"Ruby":2.2,"Barats":2.1,"Silvanna":2.0,"Guinevere":1.6,"Paquito":-1.9,"Julian":-3.2,"Cici":-3.5,"Angela":-4.5,"Fredrinn":-5.3,"Hirara":-6.7,"Fanny":-6.7,"Harley":-7.2,"Saber":-11.9,"Hanzo":-12.8},
+  "Angela":{"Atlas":6.0,"Johnson":5.9,"Kaja":5.6,"Tigreal":5.2,"Carmilla":5.0,"Hylos":4.7,"Gatotkaca":4.4,"Sun":4.1,"Hanzo":3.9,"Belerick":3.8,"Lancelot":2.5,"Uranus":2.5,"Fredrinn":2.4,"Terizla":2.0,"Hirara":1.9,"Irithel":1.8,"Moskov":1.2,"Cyclops":-2.6,"Harley":-3.4,"Estes":-6.8,"Floryn":-7.3,"Rafaela":-7.5},
+  "Argus":{"Yu Zhong":2.8,"X.Borg":2.6,"Gloo":2.6,"Paquito":1.6,"Barats":-1.7,"Estes":-1.8,"Valentina":-1.8,"Irithel":-2.1,"Floryn":-2.1},
+  "Arlott":{"Chip":2.4,"Julian":2.1,"Harith":2.1,"Suyou":0.9,"Chou":-2.2,"Jawhead":-2.9,"Uranus":-3.6,"Edith":-4.7,"Esmeralda":-5.6,"Phoveus":-6.0},
+  "Atlas":{"Chip":11.1,"Floryn":8.8,"Estes":8.5,"Diggie":7.2,"Marcel":4.8,"Helcurt":4.2,"Badang":-2.9,"Grock":-3.5,"Ixia":-4.3,"Khufra":-4.4,"Baxia":-4.4},
+  "Aulus":{"Pharsa":2.2,"Sora":1.5,"Lolita":1.5,"Barats":1.3,"Martis":1.3,"Lukas":-2.0,"Leomord":-5.1,"Hirara":-6.9,"Roger":-7.2,"Baxia":-8.0,"Hanzo":-8.1,"Harley":-8.4,"Saber":-9.3},
+  "Aurora":{"Yve":3.5,"Zhuxin":3.2,"Kaja":3.1,"Valentina":2.8,"Harley":2.5,"Cecilion":1.7,"Gatotkaca":-3.4,"Dori":-4.4,"Zetian":-6.3,"Xavier":-7.8,"Gord":-13.0,"Nana":-13.1,"Vexana":-14.9},
+  "Badang":{"Natalia":2.3,"Helcurt":2.2,"Zilong":2.1,"Silvanna":1.8,"Dyrroth":1.7,"Fredrinn":-2.7,"Tigreal":-2.8,"Johnson":-3.1,"Baxia":-3.2},
+  "Balmond":{"Minsitthar":2.5,"Chang'e":2.2,"Kaja":2.1,"Sun":2.1,"Paquito":1.9,"Hirara":1.9,"Phoveus":1.5,"Lukas":-1.6,"Masha":-2.5,"Odette":-2.9,"Saber":-2.9,"Freya":-3.2,"Lolita":-3.6,"Baxia":-4.7},
+  "Bane":{"Jawhead":3.2,"Khaleed":2.7,"Esmeralda":2.3,"Kaja":2.2,"Franco":2.1,"Sora":2.1,"Eudora":2.0,"Paquito":1.8,"Chou":1.6,"Lesley":1.6,"Phoveus":1.6,"Guinevere":1.2,"Popol and Kupa":-3.2,"Lancelot":-5.2,"Ling":-6.0,"Suyou":-6.1,"Harley":-6.7},
+  "Barats":{"Estes":2.1,"Sun":2.1,"Luo Yi":1.8,"Harith":1.7,"Hayabusa":1.3,"Carmilla":-1.6,"Guinevere":-1.7,"Chou":-1.9,"Thamuz":-2.4,"Minsitthar":-2.5,"X.Borg":-2.6,"Masha":-3.1,"Silvanna":-4.2,"Terizla":-4.9,"Esmeralda":-5.3,"Phoveus":-6.3,"Edith":-6.9,"Uranus":-9.9},
+  "Baxia":{"Granger":8.0,"Ixia":7.6,"Diggie":7.0,"Floryn":4.5,"Estes":3.9,"Edith":2.5,"Dyrroth":2.4,"Natan":2.2,"Xavier":1.6,"Lukas":1.2,"Carmilla":-2.4,"Valentina":-2.6,"Kalea":-2.7,"Martis":-2.8,"Hilda":-3.1,"Gloo":-3.3,"Minotaur":-3.4,"Yin":-3.6,"Julian":-4.3,"Hylos":-4.4,"Tigreal":-4.7,"Khaleed":-4.8,"Harith":-5.5,"Popol and Kupa":-6.4,"Belerick":-6.5,"Khufra":-6.8,"Gatotkaca":-7.0,"Saber":-7.1,"Hayabusa":-9.5,"Fredrinn":-9.7},
+  "Beatrix":{"Harith":7.9,"Ixia":5.9,"Popol and Kupa":4.0,"Wanwan":3.1,"Tigreal":2.6,"Fredrinn":2.2,"Miya":-5.6,"Irithel":-6.8,"Hanabi":-10.3,"Moskov":-10.6,"Layla":-13.8},
+  "Belerick":{"Natalia":3.7,"Floryn":3.4,"Helcurt":3.0,"Chip":2.8,"Hayabusa":1.3,"Uranus":-1.9,"Lolita":-2.6,"Fredrinn":-3.0,"Ixia":-3.3},
+  "Benedetta":{"Sun":3.9,"Chip":3.5,"Julian":2.5,"Thamuz":2.3,"Layla":1.4,"Masha":-2.2,"Lapu-Lapu":-2.5,"Sora":-2.6,"Phoveus":-2.7,"Ruby":-3.6},
+  "Brody":{"Harith":6.1,"Melissa":4.5,"Clint":4.3,"Popol and Kupa":3.3,"Granger":3.0,"Obsidia":2.0,"Wanwan":-5.8,"Claude":-5.9,"Lesley":-6.1,"Hanabi":-7.0,"Layla":-9.9},
+  "Bruno":{"Harith":6.4,"Gatotkaca":2.4,"Fanny":1.8,"Kalea":1.2,"Popol and Kupa":1.2,"Cyclops":-1.9,"Wanwan":-5.9,"Moskov":-6.3,"Obsidia":-6.4,"Layla":-6.5,"Miya":-6.8},
+  "Carmilla":{"Floryn":7.4,"Estes":6.0,"Diggie":5.7,"Rafaela":5.2,"Hylos":4.2,"Mathilda":3.6,"Grock":2.7,"Minotaur":2.2,"Granger":-1.7,"Fredrinn":-2.0,"Ixia":-2.8},
+  "Cecilion":{"Zhuxin":4.0,"Cyclops":2.8,"Khaleed":1.8,"Valentina":1.7,"Lylia":-4.2,"Vexana":-4.3,"Xavier":-4.7,"Faramis":-6.4,"Zhask":-9.2},
+  "Chang'e":{"Valir":5.0,"Khaleed":4.5,"Kagura":3.9,"Zhask":3.6,"Grock":3.5,"Gusion":3.1,"Wanwan":2.9,"Hilda":2.7,"Harley":2.6,"Hanzo":2.3,"Silvanna":2.0,"Zetian":1.8,"Mathilda":-3.4,"Gord":-4.8,"Faramis":-8.0,"Pharsa":-9.6,"Yve":-11.4,"Luo Yi":-11.9},
+  "Chip":{"Floryn":6.6,"Harith":5.2,"Helcurt":4.7,"Yin":4.4,"Karina":4.1,"Masha":3.9,"Lunox":3.7,"Rafaela":3.7,"Saber":3.7,"Faramis":3.4,"Zhask":3.4,"Cici":3.1,"Mathilda":3.0,"Lukas":2.5,"Martis":2.4,"Valentina":-2.5,"Silvanna":-2.7,"Kimmy":-3.4,"Sun":-3.6,"Jawhead":-3.8,"Hilda":-4.3,"Gatotkaca":-4.8,"Marcel":-5.4,"Kaja":-5.7,"Hylos":-6.0,"Gloo":-6.2,"Khufra":-10.0,"Grock":-13.7},
+  "Chou":{"Masha":2.0,"Luo Yi":1.9,"Khaleed":1.9,"Helcurt":-1.9,"Esmeralda":-1.9,"Uranus":-1.9},
+  "Cici":{"Gatotkaca":3.7,"Sun":3.2,"Helcurt":-2.0,"Sora":-2.5,"Lolita":-3.2,"Esmeralda":-4.9,"Dyrroth":-4.9},
+  "Claude":{"Irithel":5.0,"Harith":4.1,"Popol and Kupa":2.4,"Martis":1.8,"Natan":-6.2,"Granger":-6.6,"Obsidia":-8.1,"Clint":-9.7,"Ixia":-10.4,"Melissa":-13.7,"Layla":-15.7,"Hanabi":-18.6},
+  "Clint":{"Popol and Kupa":5.2,"Harith":4.2,"Valentina":1.8,"Yve":1.8,"Irithel":-7.8,"Miya":-9.5,"Lesley":-9.7,"Hanabi":-13.8},
+  "Cyclops":{"Nana":6.0,"Lylia":6.0,"Vexana":5.4,"Kagura":4.9,"Valentina":4.6,"Vale":4.3,"Luo Yi":4.2,"Kadita":3.8,"Novaria":3.8,"Xavier":3.4,"Zetian":3.3,"Franco":3.1,"Gord":3.0,"Odette":2.9,"Jawhead":2.5,"Selena":2.4,"Dori":2.3,"Eudora":2.3,"Layla":1.7,"Fredrinn":-1.9,"Leomord":-2.0,"Yve":-6.2},
+  "Diggie":{"Saber":7.1,"Kalea":5.8,"Kaja":3.6,"Jawhead":2.9,"Kimmy":-2.4,"Harith":-3.5,"Sun":-3.5,"Minotaur":-4.0,"Khaleed":-4.2,"Rafaela":-4.5,"Mathilda":-5.4,"Granger":-6.2,"Khufra":-7.4,"Floryn":-8.6,"Grock":-9.6,"Estes":-11.2,"Marcel":-16.1},
+  "Dori":{"Zhuxin":3.7,"Valentina":2.8,"Estes":2.1,"Rafaela":2.0,"Vale":-3.3,"Nana":-3.5,"Pharsa":-3.8,"Yve":-4.2},
+  "Dyrroth":{"Sun":4.2,"Lolita":2.0,"Silvanna":-2.8,"Terizla":-3.4,"Uranus":-3.6,"Esmeralda":-3.6,"Freya":-4.5},
+  "Edith":{"Natalia":3.0,"Helcurt":2.9,"Sun":2.5,"Harley":2.4,"Minsitthar":2.3,"Karrie":1.8,"Ruby":-3.9,"Freya":-4.1,"Phoveus":-5.3,"Sora":-6.7,"Uranus":-8.8},
+  "Esmeralda":{"Nana":2.0,"Helcurt":1.9,"Nolan":1.8,"Franco":1.6,"Suyou":1.2,"Minsitthar":-2.2,"Zilong":-3.0,"Freya":-4.8,"Ruby":-6.0,"Lapu-Lapu":-6.5,"Yu Zhong":-6.6,"Phoveus":-7.8,"Terizla":-7.8,"Sora":-8.3,"Uranus":-10.2},
+  "Estes":{"Kaja":8.0,"Lolita":6.4,"Kalea":4.8,"Saber":4.2,"Tigreal":4.0,"Grock":3.8,"Marcel":3.1,"Kimmy":2.0,"Eudora":1.9,"Mathilda":-3.6,"Sun":-3.8,"Harith":-5.1,"Minotaur":-5.9,"Franco":-6.3,"Rafaela":-9.1,"Floryn":-14.9},
+  "Eudora":{"Zhuxin":4.1,"Floryn":1.9,"Lapu-Lapu":1.2,"Odette":-4.0,"Gord":-5.6,"Vexana":-7.3,"Nana":-7.6,"Vale":-8.1,"Luo Yi":-8.2},
+  "Fanny":{"Leomord":3.7,"Martis":2.5,"Joy":2.1,"Melissa":1.9,"Karina":-5.8,"Harley":-7.7,"Natalia":-9.2,"Hayabusa":-11.1,"Lancelot":-11.3,"Saber":-14.9,"Hanzo":-18.6},
+  "Faramis":{"Khaleed":6.7,"Harley":3.4,"Johnson":3.2,"Selena":-2.2,"Sun":-2.8,"Gloo":-3.5,"Hylos":-4.0,"Zetian":-6.5,"Kagura":-6.7,"Luo Yi":-13.5},
+  "Floryn":{"Tigreal":9.8,"Hylos":8.7,"Gatotkaca":6.1,"Natalia":5.6,"Kalea":5.3,"Kaja":3.7,"Granger":3.2,"Saber":3.2,"Khufra":3.1,"Selena":1.9,"Terizla":1.8,"Yi Sun-shin":1.6,"Lukas":1.3,"Mathilda":-2.7,"Sun":-3.5,"Rafaela":-6.8,"Franco":-7.5,"Lolita":-10.2},
+  "Franco":{"Natalia":2.5,"Luo Yi":2.5,"Helcurt":2.2,"Gatotkaca":2.2,"Miya":2.0,"Ling":1.7,"Marcel":-4.9,"Kaja":-5.4,"Johnson":-5.7,"Lolita":-5.8,"Khufra":-6.0,"Grock":-10.8},
+  "Fredrinn":{"Joy":5.2,"Ixia":3.2,"Granger":3.1,"Kalea":-2.6,"Hilda":-2.8,"Popol and Kupa":-2.8,"Harith":-3.6,"Tigreal":-3.9,"Roger":-5.2,"Saber":-8.6},
+  "Freya":{"Harith":2.3,"Granger":2.2,"Ixia":1.8,"Gord":1.5,"Nolan":1.1,"Minsitthar":-2.4,"Martis":-3.1,"Zilong":-3.7,"Phoveus":-4.1,"Uranus":-5.3},
+  "Gatotkaca":{"Hylos":8.8,"Yve":6.2,"Lolita":4.3,"Minsitthar":3.0,"Lancelot":1.7,"Ling":1.5,"Thamuz":-1.9,"Gloo":-2.5,"Yin":-2.5,"Vale":-3.9,"Grock":-4.8},
+  "Gloo":{"Natalia":4.5,"Roger":3.0,"Helcurt":2.3,"Miya":1.9,"Lunox":-1.6,"Minotaur":-2.4},
+  "Gord":{"Yve":10.9,"Zhask":4.5,"Zhuxin":3.0,"Hylos":2.1,"Odette":-5.2,"Novaria":-9.3,"Kagura":-10.8,"Xavier":-12.2,"Vexana":-13.9,"Zetian":-14.4,"Luo Yi":-17.5},
+  "Granger":{"Ixia":6.5,"Harith":6.1,"Popol and Kupa":3.4,"X.Borg":-2.3,"Martis":-2.4,"Layla":-7.4,"Hanabi":-9.2,"Miya":-11.6},
+  "Grock":{"Natalia":4.1,"Zilong":2.5,"Hirara":1.8,"Kaja":-4.5,"Tigreal":-6.9,"Minotaur":-7.6,"Lolita":-12.3,"Johnson":-12.4},
+  "Guinevere":{"Sun":2.0,"Thamuz":1.8,"Kalea":-1.8,"Ruby":-1.8,"Silvanna":-2.0,"Harith":-2.4},
+  "Gusion":{"Johnson":3.0,"Yve":2.2,"Terizla":1.8,"Luo Yi":1.8,"Odette":-1.8,"Saber":-2.2,"Harith":-2.4,"Natalia":-2.4},
+  "Hanabi":{"Wanwan":6.2,"Karina":2.5,"Lolita":2.5,"Natalia":1.9,"Harith":1.9,"Obsidia":-8.3,"Lesley":-10.0,"Karrie":-10.7,"Miya":-12.5,"Ixia":-13.4,"Melissa":-19.5},
+  "Hanzo":{"Hilda":2.5,"Hylos":2.4,"Vale":2.4,"Masha":1.7,"Roger":-7.1,"Hirara":-8.5,"Yi Sun-shin":-11.5,"Suyou":-11.8,"Saber":-12.6,"Hayabusa":-13.3,"Karina":-13.3,"Lancelot":-16.7,"Leomord":-17.2,"Ling":-20.5,"Nolan":-21.1},
+  "Harith":{"Irithel":8.3,"Ixia":8.1,"Melissa":7.1,"Karrie":6.3,"Layla":6.0,"Lesley":5.3,"Wanwan":5.2,"Obsidia":5.0,"Miya":4.1,"Moskov":3.6,"Popol and Kupa":3.6,"Suyou":2.1,"Yi Sun-shin":1.3,"Lapu-Lapu":1.2,"Karina":-4.5},
+  "Harley":{"Lylia":3.1,"Kadita":2.4,"Lapu-Lapu":1.9,"Melissa":1.9,"Novaria":1.9,"Xavier":1.5,"Helcurt":-3.0,"Joy":-3.0,"Leomord":-5.0,"Karina":-5.9,"Suyou":-7.2,"Ling":-7.4,"Saber":-8.3},
+  "Hayabusa":{"Joy":3.8,"Lylia":1.6,"Khaleed":1.4,"Natalia":-7.0,"Yi Sun-shin":-7.6,"Lancelot":-12.9,"Ling":-13.2,"Saber":-13.7,"Nolan":-15.1},
+  "Helcurt":{"Lolita":8.6,"Zhask":4.5,"Rafaela":4.1,"Khufra":3.6,"Minotaur":3.0,"Hilda":2.8,"Zilong":-3.0,"Saber":-3.1},
+  "Hilda":{"Natalia":3.0,"Layla":2.6,"Julian":2.4,"Kimmy":-1.9,"Paquito":-2.0,"Lukas":-2.2,"Lunox":-2.3,"Kalea":-2.4,"Mathilda":-2.5,"Khaleed":-3.8},
+  "Hirara":{"Martis":3.6,"Nana":1.4,"Yi Sun-shin":-7.6,"Nolan":-7.7,"Saber":-11.6},
+  "Hylos":{"Natalia":4.6,"Yin":2.7,"Julian":2.4,"Luo Yi":-3.6,"Lolita":-6.2},
+  "Irithel":{"Roger":2.4,"Ixia":1.8,"Lesley":-9.2,"Moskov":-10.0,"Karrie":-11.5,"Miya":-13.8,"Melissa":-35.5},
+  "Ixia":{"Saber":5.8,"Obsidia":4.3,"Lesley":3.7,"Popol and Kupa":3.7,"Wanwan":3.5,"Kimmy":2.5,"X.Borg":-2.7,"Johnson":-3.2,"Layla":-9.6,"Melissa":-11.6,"Moskov":-12.0},
+  "Jawhead":{"Khufra":2.7,"Rafaela":2.4,"Moskov":1.1,"Thamuz":-2.2,"Natalia":-2.9,"Saber":-2.9,"Zhuxin":-3.7},
+  "Johnson":{"Lunox":3.9,"Natalia":3.4,"Karina":2.4,"Thamuz":2.2,"Roger":2.1,"Kimmy":-2.2,"Marcel":-3.8,"Tigreal":-4.1},
+  "Joy":{"Martis":3.2,"Nolan":2.6,"Zhask":2.4,"Leomord":1.9,"Lancelot":1.4,"Saber":-3.5,"Natalia":-5.0},
+  "Julian":{"Sora":2.7,"Tigreal":2.3,"Natalia":-3.2,"Yve":-3.5},
+  "Kadita":{"Zhuxin":4.2,"Valentina":4.1,"Luo Yi":2.5,"Yve":-3.7,"Xavier":-4.5,"Nana":-5.7,"Zetian":-5.7,"Vexana":-7.8},
+  "Kagura":{"Vale":7.8,"Zhuxin":7.5,"Pharsa":2.1,"Vexana":-5.2,"Nana":-6.3,"Yve":-7.6},
+  "Kaja":{"Kalea":4.3,"Nana":2.1,"Marcel":-8.5,"Lolita":-9.1},
+  "Kalea":{"Marcel":6.9,"Mathilda":4.8,"Rafaela":4.3,"Minotaur":1.5,"Khaleed":-3.2},
+  "Karina":{"Vexana":1.7,"Zetian":1.5,"Lunox":-1.8,"Roger":-5.6,"Saber":-8.4},
+  "Karrie":{"X.Borg":3.1,"Valir":1.9,"Moskov":-6.4,"Obsidia":-8.0,"Layla":-11.1},
+  "Khaleed":{"Silvanna":5.1,"Tigreal":2.7,"Moskov":1.4,"Lunox":-1.4,"Kimmy":-1.9,"Zhuxin":-4.2,"Yve":-6.7,"Marcel":-7.0},
+  "Khufra":{"Natalia":5.6,"Minotaur":3.2,"Luo Yi":2.8,"Novaria":1.6,"Nolan":1.1,"Zhuxin":-2.7},
+  "Kimmy":{"Yin":1.7,"Saber":1.7,"Valentina":1.6},
+  "Lancelot":{"Leomord":5.8,"Yve":2.2,"Ling":-10.2,"Saber":-12.1},
+  "Lapu-Lapu":{"Sun":2.6,"Saber":1.3,"Yu Zhong":-4.7,"Sora":-4.9,"Ruby":-5.1},
+  "Layla":{"Popol and Kupa":2.0,"Yi Sun-shin":1.2,"Wanwan":-8.4,"Obsidia":-8.5,"Natan":-9.2,"Moskov":-11.2,"Miya":-11.8,"Lesley":-13.0,"Melissa":-14.7},
+  "Leomord":{"Yin":2.6,"Zhask":1.8,"Ling":1.6,"Uranus":1.2,"Thamuz":-2.0,"Natalia":-7.1,"Saber":-7.9},
+  "Lesley":{"Popol and Kupa":4.1,"Roger":1.4,"Lukas":1.1,"Miya":-10.6,"Moskov":-11.1},
+  "Ling":{"Pharsa":2.3,"Suyou":-6.1,"Yi Sun-shin":-8.8,"Nolan":-11.2,"Saber":-13.5},
+  "Lolita":{"Mathilda":5.5,"Zilong":2.3,"Miya":2.0,"X.Borg":-2.1,"Rafaela":-4.1,"Tigreal":-4.8,"Phoveus":-5.9,"Valentina":-6.0},
+  "Lukas":{"Silvanna":1.9,"Natalia":-2.4},
+  "Lunox":{"Zhuxin":2.6,"Yve":2.1,"Vale":2.0,"Luo Yi":-3.1},
+  "Luo Yi":{"Yve":8.4,"Pharsa":6.7,"Uranus":4.0,"Marcel":3.2,"Martis":2.3,"Ruby":1.9,"X.Borg":-2.4,"Selena":-2.5,"Yin":-3.8,"Zhask":-3.9,"Valentina":-4.7,"Novaria":-8.3,"Xavier":-10.0,"Vale":-11.4,"Vexana":-11.9,"Lylia":-12.5,"Zetian":-15.8,"Nana":-15.9},
+  "Lylia":{"Pharsa":9.1,"Zhuxin":7.4,"Valentina":5.5,"Zhask":3.0,"Selena":1.4,"Yve":-4.7,"Xavier":-4.7,"Nana":-7.3,"Vexana":-11.5},
+  "Marcel":{"Natalia":3.2},
+  "Martis":{"Suyou":1.0,"Thamuz":-2.0,"Paquito":-2.3,"Masha":-3.6,"Yve":-3.6},
+  "Masha":{"Natalia":1.9,"Uranus":-2.2,"Yu Zhong":-2.9},
+  "Mathilda":{"Odette":4.1,"Sora":2.4,"Uranus":2.0,"Minotaur":-2.7},
+  "Melissa":{"Zhask":1.5,"Obsidia":-8.1,"Natan":-10.0,"Wanwan":-12.2,"Moskov":-17.5,"Miya":-19.6},
+  "Minotaur":{"Natalia":3.7,"Rafaela":-3.7},
+  "Minsitthar":{"Sun":2.2,"Phoveus":-4.0,"Sora":-5.2},
+  "Miya":{"Natan":-6.8,"Wanwan":-7.0,"Obsidia":-10.8,"Moskov":-17.2},
+  "Moskov":{"Popol and Kupa":2.6},
+  "Nana":{"Yve":2.5,"Wanwan":1.8,"Selena":-3.6,"Zhask":-4.3,"Valir":-4.7,"Odette":-5.7,"Xavier":-11.2,"Vexana":-11.5,"Vale":-12.3},
+  "Natalia":{"Tigreal":3.8,"Natan":2.8,"Terizla":1.9,"Valir":1.9,"Zetian":1.9,"Paquito":-2.3,"Roger":-7.0,"Saber":-7.9},
+  "Natan":{"Popol and Kupa":2.4,"Saber":2.4,"Yin":2.3,"Obsidia":-6.5},
+  "Nolan":{"Uranus":1.1,"Paquito":-1.6,"Yi Sun-shin":-9.8,"Saber":-13.0},
+  "Novaria":{"Zhuxin":4.8,"Valentina":1.8,"Vale":-7.5,"Yve":-7.7,"Vexana":-7.7,"Pharsa":-8.2},
+  "Obsidia":{"Popol and Kupa":2.0,"Vale":1.7},
+  "Odette":{"Zhuxin":6.5,"Yve":4.8,"Zhask":2.2,"Yi Sun-shin":1.3,"Suyou":1.2,"Valir":-4.1},
+  "Paquito":{"Phoveus":1.4},
+  "Pharsa":{"Vale":9.8,"Yve":5.6,"Vexana":4.4,"Selena":-4.0,"Valir":-4.6,"Zetian":-8.3,"Xavier":-8.6},
+  "Phoveus":{"Rafaela":1.3,"Sora":-7.1},
+  "Popol and Kupa":{"Saber":-3.4,"Roger":-4.0},
+  "Rafaela":{"Tigreal":3.4},
+  "Roger":{"Vexana":1.9,"Yin":1.8,"Saber":-8.9},
+  "Ruby":{"Thamuz":1.7,"Sun":1.7,"Zhask":1.6,"Zilong":-3.2,"Sora":-5.6,"Uranus":-6.2},
+  "Saber":{"Silvanna":-2.1,"Yin":-4.5,"Suyou":-11.1,"Yi Sun-shin":-11.9},
+  "Selena":{"Valentina":2.5,"Zhuxin":2.3,"Zetian":-3.2},
+  "Silvanna":{"Sun":2.9},
+  "Sora":{"Sun":2.5,"Terizla":-7.0,"Uranus":-8.7},
+  "Sun":{"X.Borg":3.9,"Terizla":3.6,"Yu Zhong":2.8,"Yin":2.5,"Uranus":2.0},
+  "Terizla":{"Zhuxin":-3.2,"Yu Zhong":-7.4},
+  "Thamuz":{"Yu Zhong":2.4,"Vale":2.3},
+  "Uranus":{"Yu Zhong":-5.2},
+  "Vale":{"Yve":14.0,"Zhuxin":12.2,"Valir":-4.6,"Zetian":-6.9},
+  "Valentina":{"Zhuxin":7.1,"Xavier":5.4,"Valir":2.8,"Zetian":2.5,"Yve":-3.5},
+  "Valir":{"Yve":2.6,"Zhask":-4.7},
+  "Vexana":{"Zhuxin":2.3,"Zhask":-5.1},
+  "Wanwan":{"Zhuxin":-3.6},
+  "X.Borg":{"Yu Zhong":4.2,"Zilong":2.3},
+  "Xavier":{"Zhuxin":5.1,"Zetian":-9.1},
+  "Yi Sun-shin":{"Zhask":1.1},
+  "Yin":{"Zhask":2.4},
+  "Yu Zhong":{"Zilong":-3.3},
+  "Zetian":{"Zhuxin":4.1},
+};
+
+// Synergy numbers run 2-3x larger than counter numbers, so they count at half weight.
+const SYNERGY_WEIGHT = 0.5;
+
+function synergyOf(a, b){
+  const pp = (SYNERGY[a]||{})[b] ?? (SYNERGY[b]||{})[a];
+  if(pp === undefined) return 0;
+  // Heroes from the same lane score badly together mostly because they fight over
+  // that lane. The two players here are in different lanes, so ignore that penalty.
+  if(pp < 0 && Object.values(POOLS).some(l => l.some(h=>h.n===a) && l.some(h=>h.n===b))) return 0;
+  return pp;
+}
+
+// ═══════════════════════════════════════════════
 //  TRAIT DEFS — per-hero attributes (matchup axes)
 //  cat: school / range / survive / damage / cc
 // ═══════════════════════════════════════════════
@@ -1936,7 +2125,8 @@ const notes         = Object.fromEntries(Object.entries(HEROES).map(([n,d])=>[n,
 const traitsOf      = Object.fromEntries(Object.entries(HEROES).map(([n,d])=>[n, d.traits||[]]));
 const enemyWeights  = Object.fromEntries(Object.keys(HEROES).map(n=>[n, 1]));
 const ALL_ENEMY_NAMES = Object.keys(HEROES);
-let myPos="EXP", enemyPos="ALL", enemyPicks=[];
+let myPos="EXP", enemyPos="ALL", enemyPicks=[], allyPicks=[], pickSide="enemy";
+const SIDE_MAX = { enemy:5, ally:4 };  // you are the fifth ally
 
 // ═══════════════════════════════════════════════
 function showPanel(p){
@@ -1987,8 +2177,8 @@ function setPos(p){
 
 // Recalculate automatically whenever picks or role change
 function autoCalc(){
-  if(enemyPicks.length===0){
-    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy picks.</div>`;
+  if(!enemyPicks.length && !allyPicks.length){
+    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy or ally picks.</div>`;
     document.getElementById("combo-area").innerHTML="";
     return;
   }
@@ -2001,26 +2191,42 @@ function setEnemyPos(p){
   });
   filterEnemyHeroes();
 }
+// Choose which team the hero grid adds to
+function setPickSide(side){
+  pickSide=side;
+  ["enemy","ally"].forEach(k=>{
+    document.getElementById("side-"+k).classList.toggle("active",k===side);
+  });
+}
 function renderSlots(){
-  const el=document.getElementById("enemy-slots");
+  renderSideSlots("enemy", enemyPicks);
+  renderSideSlots("ally", allyPicks);
+}
+function renderSideSlots(side, picks){
+  const el=document.getElementById(side+"-slots");
   el.innerHTML="";
-  for(let i=0;i<5;i++){
-    const h=enemyPicks[i];
+  for(let i=0;i<SIDE_MAX[side];i++){
+    const h=picks[i];
     const slot=document.createElement("div");
     slot.className="slot"+(h?" filled":"");
     if(h){
-      const w=enemyWeights[h]??1;
-      slot.innerHTML=`<span class="sname">${h}</span><span class="remove" onclick="removeEnemy(${i})">×</span>`;
+      slot.innerHTML=`<span class="sname">${h}</span><span class="remove" onclick="removePick('${side}',${i})">×</span>`;
     } else {
       slot.innerHTML=`<span>+</span>`;
+      slot.onclick=()=>setPickSide(side);
     }
     el.appendChild(slot);
   }
 }
-function removeEnemy(idx){ enemyPicks.splice(idx,1); renderSlots(); filterEnemyHeroes(); autoCalc(); }
-function addEnemy(name){
-  if(enemyPicks.length<5 && !enemyPicks.includes(name)){
-    enemyPicks.push(name);
+function removePick(side, idx){
+  (side==="ally" ? allyPicks : enemyPicks).splice(idx,1);
+  renderSlots(); filterEnemyHeroes(); autoCalc();
+}
+function isPicked(name){ return enemyPicks.includes(name) || allyPicks.includes(name); }
+function addPick(name){
+  const picks = pickSide==="ally" ? allyPicks : enemyPicks;
+  if(picks.length<SIDE_MAX[pickSide] && !isPicked(name)){
+    picks.push(name);
     renderSlots();
     filterEnemyHeroes();
     autoCalc();
@@ -2038,9 +2244,9 @@ function filterEnemyHeroes(){
     : [...new Set((POOLS[enemyPos]||[]).map(h=>h.n))].filter(n=>n in COUNTERS);
 
   // Sort: matches first, then rest
-  const matched = posNames.filter(n=>!enemyPicks.includes(n) && q && n.toLowerCase().includes(q));
-  const others  = posNames.filter(n=>!enemyPicks.includes(n) && !matched.includes(n));
-  const list = q ? [...matched, ...others] : posNames.filter(n=>!enemyPicks.includes(n));
+  const matched = posNames.filter(n=>!isPicked(n) && q && n.toLowerCase().includes(q));
+  const others  = posNames.filter(n=>!isPicked(n) && !matched.includes(n));
+  const list = q ? [...matched, ...others] : posNames.filter(n=>!isPicked(n));
 
   list.forEach(n=>{
     const btn=document.createElement("button");
@@ -2055,7 +2261,7 @@ function filterEnemyHeroes(){
     } else {
       btn.textContent=n;
     }
-    btn.onclick=()=>{ addEnemy(n); document.getElementById("search").blur(); };
+    btn.onclick=()=>{ addPick(n); document.getElementById("search").blur(); };
     grid.appendChild(btn);
   });
 }
@@ -2066,6 +2272,8 @@ function clearSearch(){
 }
 function resetAll(){
   enemyPicks=[];
+  allyPicks=[];
+  setPickSide("enemy");
   enemyPos="ALL";
   myPos="EXP";
   document.getElementById("search").value=""; const sc=document.getElementById("search-clear"); if(sc) sc.style.display="none";
@@ -2077,12 +2285,12 @@ function resetAll(){
   });
   renderSlots();
   filterEnemyHeroes();
-  document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy picks.</div>`;
+  document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Select your role and enter enemy or ally picks.</div>`;
   document.getElementById("combo-area").innerHTML="";
 }
 function calcRec(){
-  if(enemyPicks.length===0){
-    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Please select enemy picks first.</div>`;
+  if(!enemyPicks.length && !allyPicks.length){
+    document.getElementById("rec-area").innerHTML=`<div class="empty-msg">Please select enemy or ally picks first.</div>`;
     document.getElementById("combo-area").innerHTML="";
     return;
   }
@@ -2091,7 +2299,7 @@ function calcRec(){
   const results=[];
   const enemyTraitCount = countEnemyTraits(enemyPicks);
   pool.forEach(h=>{
-    if(enemyPicks.includes(h.n)) return;
+    if(isPicked(h.n)) return;
 
     // (+) this hero counters an enemy pick — measured pp in the ENEMY's counter list
     let counterScore=0; const countered=[];
@@ -2119,9 +2327,19 @@ function calcRec(){
 
     // Trait-based automatic matchup score
     const tr = calcTraitScore(h.n, enemyTraitCount);
-    const score = Math.round((counterScore + reverseScore + tr.pts)*10)/10;
 
-    results.push({name:h.n, role:h.r, score, counterScore, reverseScore, traitPts:tr.pts,
+    // Ally synergy: measured pp with each teammate already picked
+    let synergyScore=0; const goodAllies=[], badAllies=[];
+    allyPicks.forEach(ally=>{
+      const pts = Math.round(synergyOf(h.n, ally)*SYNERGY_WEIGHT*10)/10;
+      if(!pts) return;
+      synergyScore += pts;
+      (pts>0 ? goodAllies : badAllies).push(`${ally}(${pts>0?"+":""}${pts})`);
+    });
+    synergyScore = Math.round(synergyScore*10)/10;
+    const score = Math.round((counterScore + reverseScore + tr.pts + synergyScore)*10)/10;
+
+    results.push({name:h.n, role:h.r, score, synergyScore, goodAllies, badAllies, counterScore, reverseScore, traitPts:tr.pts,
                   traitReasons:tr.reasons, countered, vulnerableTo, isCountered});
   });
   // Sort: higher score first. The reverse-counter penalty is already inside `score`,
@@ -2145,7 +2363,7 @@ function calcRec(){
     return;
   }
   const noPositiveHtml = noPositive
-    ? `<div class="no-positive-msg">No clear counter available — showing the best of the rest for reference</div>`
+    ? `<div class="no-positive-msg">No clear ${enemyPicks.length?"counter":"synergy"} available — showing the best of the rest for reference</div>`
     : "";
 
   const compChips = enemyCompSummary(enemyTraitCount);
@@ -2160,17 +2378,23 @@ function calcRec(){
   ${compHtml}
   ${noPositiveHtml}
   <div class="rec-list">${
-    shown.map(({name,role,score,counterScore,reverseScore,traitPts,traitReasons,countered,vulnerableTo,isCountered},i)=>{
+    shown.map(({name,role,score,synergyScore,goodAllies,badAllies,counterScore,reverseScore,traitPts,traitReasons,countered,vulnerableTo,isCountered},i)=>{
       const isTop=i<3&&score>0&&!isCountered;
       const ct=countered.length?`Counters: ${countered.join(", ")}`:`No counters`;
       const vulHtml = vulnerableTo.length
         ? `<div class="rec-counters" style="color:rgba(226,118,137,0.75)">⚠ Countered by: ${vulnerableTo.join(", ")}</div>`
         : "";
+      const synHtml = (goodAllies.length
+          ? `<div class="rec-synergy">🤝 Good with: ${goodAllies.join(", ")}</div>` : "")
+        + (badAllies.length
+          ? `<div class="rec-synergy neg">Weak with: ${badAllies.join(", ")}</div>` : "");
       const parts = [`Counter ${counterScore>0?"+"+counterScore:counterScore}`];
       if(reverseScore !== 0)
         parts.push(`Reverse <span style="color:rgba(226,118,137,0.9)">${reverseScore}</span>`);
       if(traitPts !== 0)
         parts.push(`Traits <span style="color:${traitPts>0?"rgba(142,192,124,0.95)":"rgba(226,118,137,0.9)"}">${traitPts>0?"+"+traitPts:traitPts}</span>`);
+      if(synergyScore !== 0)
+        parts.push(`Synergy <span style="color:${synergyScore>0?"rgba(111,195,223,0.95)":"rgba(226,118,137,0.9)"}">${synergyScore>0?"+"+synergyScore:synergyScore}</span>`);
       const breakdown = parts.length > 1
         ? `<div class="rec-breakdown">${parts.join(" · ")}</div>` : "";
       const reasonHtml = traitReasons.length
@@ -2192,6 +2416,7 @@ function calcRec(){
             <span class="rec-role">${role}</span>
           </div>
           <div class="rec-counters">${ct}</div>
+          ${synHtml}
           ${breakdown}
           ${reasonHtml}
           ${vulHtml}
